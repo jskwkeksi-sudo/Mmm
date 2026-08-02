@@ -1,0 +1,714 @@
+-- โหลด Orion Library
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/jensonhirst/Orion/main/source')))()
+
+-- สร้างหน้าต่างหลัก ThaiHub
+local Window = OrionLib:MakeWindow({
+    Name = "ThaiHub | Ultimate Script (Full Version)", 
+    HidePremium = false, 
+    SaveConfig = true, 
+    ConfigFolder = "ThaiHubConfig",
+    IntroText = "Welcome to ThaiHub 🚀"
+})
+
+local LocalPlayer = game.Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+---------------------------------------------------------
+-- ปุ่มลอย HUB (ซ่อน/เปิด UI)
+---------------------------------------------------------
+local ScreenGui = Instance.new("ScreenGui")
+local ToggleBtn = Instance.new("TextButton")
+local UICorner = Instance.new("UICorner")
+
+ScreenGui.Name = "ThaiHubMobileToggle"
+ScreenGui.Parent = game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+ToggleBtn.Name = "ToggleButton"
+ToggleBtn.Parent = ScreenGui
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+ToggleBtn.Position = UDim2.new(0.02, 0, 0.2, 0)
+ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
+ToggleBtn.Font = Enum.Font.SourceSansBold
+ToggleBtn.Text = "HUB"
+ToggleBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+ToggleBtn.TextSize = 16.00
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = ToggleBtn
+
+local function ToggleHubUI()
+    local parentFolder = game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+    for _, gui in pairs(parentFolder:GetChildren()) do
+        if gui:IsA("ScreenGui") and (gui.Name == "Orion" or gui:FindFirstChild("Main")) then
+            gui.Enabled = not gui.Enabled
+        end
+    end
+end
+
+ToggleBtn.MouseButton1Click:Connect(ToggleHubUI)
+
+---------------------------------------------------------
+-- ระบบ FOV Circle แบบ GUI
+---------------------------------------------------------
+local FOVGui = Instance.new("ScreenGui")
+local FOVFrame = Instance.new("Frame")
+local FOVCorner = Instance.new("UICorner")
+local FOVStroke = Instance.new("UIStroke")
+
+FOVGui.Name = "ThaiHubFOV"
+FOVGui.Parent = game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+FOVFrame.Name = "FOVFrame"
+FOVFrame.Parent = FOVGui
+FOVFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+FOVFrame.BackgroundTransparency = 1
+FOVFrame.Size = UDim2.new(0, 240, 0, 240)
+FOVFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+FOVFrame.Visible = false
+
+FOVCorner.CornerRadius = UDim.new(1, 0)
+FOVCorner.Parent = FOVFrame
+
+FOVStroke.Thickness = 2
+FOVStroke.Color = Color3.fromRGB(255, 0, 0)
+FOVStroke.Parent = FOVFrame
+
+---------------------------------------------------------
+-- ระบบ FPS Overlay บนหน้าจอ
+---------------------------------------------------------
+local FPSGui = Instance.new("ScreenGui")
+local FPSLabel = Instance.new("TextLabel")
+
+FPSGui.Name = "ThaiHubFPSCounter"
+FPSGui.Parent = game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+FPSLabel.Name = "FPSLabel"
+FPSLabel.Parent = FPSGui
+FPSLabel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+FPSLabel.BackgroundTransparency = 0.3
+FPSLabel.Position = UDim2.new(0.02, 0, 0.02, 0)
+FPSLabel.Size = UDim2.new(0, 100, 0, 30)
+FPSLabel.Font = Enum.Font.SourceSansBold
+FPSLabel.Text = "FPS: --"
+FPSLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+FPSLabel.TextSize = 16.00
+FPSLabel.Visible = false
+FPSLabel.Active = true
+FPSLabel.Draggable = true
+
+local FPSUICorner = Instance.new("UICorner")
+FPSUICorner.CornerRadius = UDim.new(0, 8)
+FPSUICorner.Parent = FPSLabel
+
+local frameCount = 0
+local lastUpdate = tick()
+local currentFPS = 0
+
+RunService.RenderStepped:Connect(function()
+    frameCount = frameCount + 1
+    local now = tick()
+    if now - lastUpdate >= 1 then
+        currentFPS = math.floor(frameCount / (now - lastUpdate))
+        frameCount = 0
+        lastUpdate = now
+        FPSLabel.Text = "FPS: " .. tostring(currentFPS)
+    end
+end)
+
+---------------------------------------------------------
+-- TAB 1: Player & Movement
+---------------------------------------------------------
+local MainTab = Window:MakeTab({
+    Name = "Player & Movement",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+MainTab:AddButton({
+    Name = "Heal Player (เพิ่มเลือด)",
+    Callback = function()
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid").Health = LocalPlayer.Character:FindFirstChildOfClass("Humanoid").MaxHealth
+        end
+    end    
+})
+
+MainTab:AddSlider({
+    Name = "WalkSpeed (ความเร็วเดิน)",
+    Min = 16,
+    Max = 300,
+    Default = 16,
+    Color = Color3.fromRGB(255,255,255),
+    Increment = 1,
+    ValueName = "Speed",
+    Callback = function(Value)
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = Value
+        end
+    end    
+})
+
+MainTab:AddSlider({
+    Name = "JumpPower (ความสูงกระโดด)",
+    Min = 50,
+    Max = 500,
+    Default = 50,
+    Color = Color3.fromRGB(255,255,255),
+    Increment = 5,
+    ValueName = "Power",
+    Callback = function(Value)
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            hum.UseJumpPower = true
+            hum.JumpPower = Value
+        end
+    end    
+})
+
+_G.InfJump = false
+MainTab:AddToggle({
+    Name = "Infinite Jump (กระโดดไม่จำกัด)",
+    Default = false,
+    Callback = function(Value)
+        _G.InfJump = Value
+    end    
+})
+
+UserInputService.JumpRequest:Connect(function()
+    if _G.InfJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+_G.Flying = false
+_G.FlySpeed = 50
+local flyBodyVel, flyBodyGyro
+
+MainTab:AddToggle({
+    Name = "Enable Fly (เปิดระบบบิน)",
+    Default = false,
+    Callback = function(Value)
+        _G.Flying = Value
+        local char = LocalPlayer.Character
+        if _G.Flying and char and char:FindFirstChild("HumanoidRootPart") then
+            local hrp = char.HumanoidRootPart
+            
+            if flyBodyVel then flyBodyVel:Destroy() end
+            if flyBodyGyro then flyBodyGyro:Destroy() end
+            
+            flyBodyVel = Instance.new("BodyVelocity")
+            flyBodyGyro = Instance.new("BodyGyro")
+            
+            flyBodyVel.Velocity = Vector3.new(0, 0.1, 0)
+            flyBodyVel.MaxForce = Vector3.new(1, 1, 1) * math.huge
+            flyBodyVel.Parent = hrp
+            
+            flyBodyGyro.MaxTorque = Vector3.new(1, 1, 1) * math.huge
+            flyBodyGyro.CFrame = hrp.CFrame
+            flyBodyGyro.Parent = hrp
+            
+            task.spawn(function()
+                while _G.Flying and char and char:FindFirstChild("HumanoidRootPart") do
+                    task.wait()
+                    flyBodyGyro.CFrame = Camera.CFrame
+                    flyBodyVel.Velocity = Camera.CFrame.LookVector * _G.FlySpeed
+                end
+                if flyBodyVel then flyBodyVel:Destroy() flyBodyVel = nil end
+                if flyBodyGyro then flyBodyGyro:Destroy() flyBodyGyro = nil end
+            end)
+        else
+            if flyBodyVel then flyBodyVel:Destroy() flyBodyVel = nil end
+            if flyBodyGyro then flyBodyGyro:Destroy() flyBodyGyro = nil end
+        end
+    end    
+})
+
+MainTab:AddSlider({
+    Name = "Fly Speed (ความเร็วบิน)",
+    Min = 10,
+    Max = 300,
+    Default = 50,
+    Color = Color3.fromRGB(0,255,255),
+    Increment = 5,
+    ValueName = "Speed",
+    Callback = function(Value)
+        _G.FlySpeed = Value
+    end    
+})
+
+MainTab:AddButton({
+    Name = "Invisible (เปิดระบบหายตัว)",
+    Callback = function()
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local location = char.HumanoidRootPart.CFrame
+            char.HumanoidRootPart.CFrame = CFrame.new(0, 5000, 0)
+            task.wait(0.2)
+            for _, v in pairs(char:GetChildren()) do
+                if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then
+                    v:Destroy()
+                end
+            end
+            task.wait(0.2)
+            char.HumanoidRootPart.CFrame = location
+        end
+    end    
+})
+
+---------------------------------------------------------
+-- TAB 2: Blackhole / Bring Parts (ระบบดูดและหมุนบล็อก)
+---------------------------------------------------------
+local BlackholeTab = Window:MakeTab({
+    Name = "Blackhole Parts",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+_G.BlackholeParts = false
+_G.BlackholeDistance = 25
+_G.SpinSpeed = 10
+
+BlackholeTab:AddToggle({
+    Name = "Enable Blackhole (เปิดระบบดูดบล็อก)",
+    Default = false,
+    Callback = function(Value)
+        _G.BlackholeParts = Value
+    end    
+})
+
+BlackholeTab:AddSlider({
+    Name = "Distance / Radius (ระยะดูดบล็อก)",
+    Min = 5,
+    Max = 100,
+    Default = 25,
+    Color = Color3.fromRGB(150, 0, 255),
+    Increment = 5,
+    ValueName = "Studs",
+    Callback = function(Value)
+        _G.BlackholeDistance = Value
+    end    
+})
+
+BlackholeTab:AddSlider({
+    Name = "Spin Speed (ความเร็วในการหมุน)",
+    Min = 1,
+    Max = 50,
+    Default = 10,
+    Color = Color3.fromRGB(0, 255, 150),
+    Increment = 1,
+    ValueName = "Speed",
+    Callback = function(Value)
+        _G.SpinSpeed = Value
+    end    
+})
+
+-- ลูปดึงและหมุนบล็อกรอบตัวผู้เล่น
+local angle = 0
+RunService.RenderStepped:Connect(function()
+    if _G.BlackholeParts and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = LocalPlayer.Character.HumanoidRootPart
+        angle = angle + math.rad(_G.SpinSpeed)
+        
+        for _, part in pairs(workspace:GetDescendants()) do
+            if part:IsA("BasePart") and not part.Anchored and not part:IsDescendantOf(LocalPlayer.Character) then
+                if not part:FindFirstChildOfClass("Humanoid") and not part.Parent:FindFirstChildOfClass("Humanoid") then
+                    pcall(function()
+                        local offset = Vector3.new(math.cos(angle) * _G.BlackholeDistance, 2, math.sin(angle) * _G.BlackholeDistance)
+                        part.CFrame = CFrame.new(hrp.Position + offset)
+                        part.Velocity = Vector3.zero
+                        part.RotVelocity = Vector3.zero
+                    end)
+                end
+            end
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- TAB 3: Visuals & ESP
+---------------------------------------------------------
+local VisualsTab = Window:MakeTab({
+    Name = "Visuals & ESP",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+_G.ESP_Enabled = false
+
+local function ApplyESP(player)
+    if player ~= LocalPlayer then
+        local function AddHighlight(char)
+            if not char:FindFirstChild("ThaiHubHighlight") then
+                local highlight = Instance.new("Highlight")
+                highlight.Name = "ThaiHubHighlight"
+                highlight.Parent = char
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                highlight.FillTransparency = 0.5
+                highlight.OutlineTransparency = 0
+                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                highlight.Enabled = _G.ESP_Enabled
+            end
+        end
+        
+        if player.Character then AddHighlight(player.Character) end
+        player.CharacterAdded:Connect(AddHighlight)
+    end
+end
+
+VisualsTab:AddToggle({
+    Name = "Enable ESP (มองทะลุผู้เล่น)",
+    Default = false,
+    Callback = function(Value)
+        _G.ESP_Enabled = Value
+        for _, plr in pairs(game.Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local hl = plr.Character:FindFirstChild("ThaiHubHighlight")
+                if hl then
+                    hl.Enabled = Value
+                elseif Value then
+                    ApplyESP(plr)
+                end
+            end
+        end
+    end    
+})
+
+game.Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        if _G.ESP_Enabled then
+            task.wait(0.5)
+            ApplyESP(plr)
+        end
+    end)
+end)
+
+---------------------------------------------------------
+-- TAB 4: Hitbox Expander
+---------------------------------------------------------
+local HitboxTab = Window:MakeTab({
+    Name = "Hitbox",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+_G.HitboxEnabled = false
+_G.HitboxSize = 10
+_G.HitboxTransparency = 0.7
+
+HitboxTab:AddToggle({
+    Name = "Enable Hitbox Expander (ขยาย Hitbox)",
+    Default = false,
+    Callback = function(Value)
+        _G.HitboxEnabled = Value
+    end    
+})
+
+HitboxTab:AddSlider({
+    Name = "Hitbox Size (ขนาด)",
+    Min = 2,
+    Max = 50,
+    Default = 10,
+    Color = Color3.fromRGB(255, 170, 0),
+    Increment = 1,
+    ValueName = "Size",
+    Callback = function(Value)
+        _G.HitboxSize = Value
+    end    
+})
+
+HitboxTab:AddSlider({
+    Name = "Transparency (ความโปร่งใส)",
+    Min = 0,
+    Max = 1,
+    Default = 0.7,
+    Color = Color3.fromRGB(255, 255, 255),
+    Increment = 0.1,
+    ValueName = "Alpha",
+    Callback = function(Value)
+        _G.HitboxTransparency = Value
+    end    
+})
+
+task.spawn(function()
+    while task.wait(0.5) do
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                pcall(function()
+                    local hrp = v.Character.HumanoidRootPart
+                    if _G.HitboxEnabled then
+                        hrp.Size = Vector3.new(_G.HitboxSize, _G.HitboxSize, _G.HitboxSize)
+                        hrp.Transparency = _G.HitboxTransparency
+                        hrp.BrickColor = BrickColor.new("Really red")
+                        hrp.Material = Enum.Material.Neon
+                        hrp.CanCollide = false
+                    else
+                        hrp.Size = Vector3.new(2, 2, 1)
+                        hrp.Transparency = 1
+                    end
+                end)
+            end
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- TAB 5: PvP / Godmode
+---------------------------------------------------------
+local PvP_Tab = Window:MakeTab({
+    Name = "PvP / Godmode",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+_G.GodMode = false
+
+PvP_Tab:AddToggle({
+    Name = "Godmode (Auto Heal)",
+    Default = false,
+    Callback = function(Value)
+        _G.GodMode = Value
+        task.spawn(function()
+            while _G.GodMode do
+                task.wait(0.1)
+                pcall(function()
+                    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+                        local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                        if humanoid.Health < humanoid.MaxHealth and humanoid.Health > 0 then
+                            humanoid.Health = humanoid.MaxHealth
+                        end
+                    end
+                end)
+            end
+        end)
+    end    
+})
+
+PvP_Tab:AddButton({
+    Name = "Reset Character (แก้ตัวค้าง)",
+    Callback = function()
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid").Health = 0
+        end
+    end    
+})
+
+---------------------------------------------------------
+-- TAB 6: Combat (Aimbot)
+---------------------------------------------------------
+local CombatTab = Window:MakeTab({
+    Name = "Combat",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+_G.AimbotEnabled = false
+_G.ShowFOV = true
+_G.FOVRadius = 120
+_G.IgnoreLobby = true
+
+local function IsInLobbyOrSafezone(Player)
+    if not Player.Character then return true end
+    if Player.Character:FindFirstChildOfClass("ForceField") then
+        return true
+    end
+    
+    local hrp = Player.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        for _, zone in pairs(workspace:GetDescendants()) do
+            if zone:IsA("BasePart") and (zone.Name:lower():find("safezone") or zone.Name:lower():find("lobby") or zone.Name:lower():find("spawn")) then
+                local distance = (hrp.Position - zone.Position).Magnitude
+                if distance <= (zone.Size.X / 2) + 10 then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function GetClosestPlayerInFOV()
+    local Closest = nil
+    local MaxDistance = _G.FOVRadius
+    local CenterPos = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") and v.Character:FindFirstChildOfClass("Humanoid") and v.Character:FindFirstChildOfClass("Humanoid").Health > 0 then
+            
+            if _G.IgnoreLobby and IsInLobbyOrSafezone(v) then
+                continue
+            end
+
+            local ScreenPos, OnScreen = Camera:WorldToViewportPoint(v.Character.HumanoidRootPart.Position)
+            if OnScreen then
+                local TargetPos = Vector2.new(ScreenPos.X, ScreenPos.Y)
+                local Distance = (TargetPos - CenterPos).Magnitude
+                
+                if Distance < MaxDistance then
+                    MaxDistance = Distance
+                    Closest = v
+                end
+            end
+        end
+    end
+    return Closest
+end
+
+CombatTab:AddToggle({
+    Name = "Enable Aimbot (เปิดล็อกเป้า)",
+    Default = false,
+    Callback = function(Value)
+        _G.AimbotEnabled = Value
+    end    
+})
+
+CombatTab:AddToggle({
+    Name = "Ignore Lobby (ห้ามล็อกคนในล็อบบี้)",
+    Default = true,
+    Callback = function(Value)
+        _G.IgnoreLobby = Value
+    end    
+})
+
+CombatTab:AddToggle({
+    Name = "Show FOV Circle (แสดงวงกลม)",
+    Default = true,
+    Callback = function(Value)
+        _G.ShowFOV = Value
+        FOVFrame.Visible = Value
+    end    
+})
+
+CombatTab:AddSlider({
+    Name = "FOV Size (ขนาดวงกลม)",
+    Min = 50,
+    Max = 400,
+    Default = 120,
+    Color = Color3.fromRGB(255,0,0),
+    Increment = 5,
+    ValueName = "px",
+    Callback = function(Value)
+        _G.FOVRadius = Value
+        FOVFrame.Size = UDim2.new(0, Value * 2, 0, Value * 2)
+    end    
+})
+
+RunService.RenderStepped:Connect(function()
+    FOVFrame.Visible = _G.ShowFOV
+    
+    if _G.AimbotEnabled then
+        local Target = GetClosestPlayerInFOV()
+        if Target and Target.Character and Target.Character:FindFirstChild("Head") then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, Target.Character.Head.Position)
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- TAB 7: Performance
+---------------------------------------------------------
+local PerformanceTab = Window:MakeTab({
+    Name = "Performance",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+local MenuFPSLabel = PerformanceTab:AddLabel("Current FPS: Calculating...")
+
+task.spawn(function()
+    while task.wait(0.5) do
+        MenuFPSLabel:Set("Current FPS: " .. tostring(currentFPS))
+    end
+end)
+
+PerformanceTab:AddToggle({
+    Name = "Show FPS On Screen (แสดง FPS บนหน้าจอ)",
+    Default = false,
+    Callback = function(Value)
+        FPSLabel.Visible = Value
+    end    
+})
+
+PerformanceTab:AddButton({
+    Name = "FPS Boost (ลดกราฟิกเพิ่มความลื่น)",
+    Callback = function()
+        local Terrain = workspace:FindFirstChildOfClass('Terrain')
+        if Terrain then
+            Terrain.WaterWaveSize = 0
+            Terrain.WaterWaveSpeed = 0
+            Terrain.WaterReflectance = 0
+            Terrain.WaterTransparency = 0
+        end
+        
+        game:GetService("Lighting").GlobalShadows = false
+        game:GetService("Lighting").FogEnd = 9e9
+        
+        for _, v in pairs(game:GetDescendants()) do
+            pcall(function()
+                if v:IsA("Part") or v:IsA("UnionOperation") or v:IsA("MeshPart") then
+                    v.Material = Enum.Material.SmoothPlastic
+                    v.Reflectance = 0
+                elseif v:IsA("Decal") or v:IsA("Texture") then
+                    v:Destroy()
+                elseif v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") then
+                    v.Enabled = false
+                end
+            end)
+        end
+    end    
+})
+
+---------------------------------------------------------
+-- TAB 8: Chat Fun
+---------------------------------------------------------
+local ChatTab = Window:MakeTab({
+    Name = "Chat Fun",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+local SpamText = "ThaiHub Ez Game! 🚀"
+local SpamSpeed = 2
+_G.ChatSpam = false
+
+ChatTab:AddTextbox({
+    Name = "ข้อความที่ต้องการปั่น",
+    Default = "ThaiHub Ez Game! 🚀",
+    TextDisappear = false,
+    Callback = function(Value)
+        SpamText = Value
+    end	
+})
+
+ChatTab:AddSlider({
+    Name = "ความเร็วการพิมพ์ (วินาที)",
+    Min = 1,
+    Max = 10,
+    Default = 2,
+    Color = Color3.fromRGB(255,255,255),
+    Increment = 1,
+    ValueName = "Sec",
+    Callback = function(Value)
+        SpamSpeed = Value
+    end    
+})
+
+ChatTab:AddToggle({
+    Name = "เปิด/ปิด Chat Spam",
+    Default = false,
+    Callback = function(Value)
+        _G.ChatSpam = Value
+        task.spawn(function()
+            while _G.ChatSpam do
+                local TextChatService = game:GetService("TextChatService")
+                if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+                    local GeneralChannel = TextChatService.TextChannels:FindFirstChild("RBXGeneral")
+                    if GeneralChannel then
+                        GeneralChannel:SendAsync(SpamText)
+                    end
+                else
+                    game:GetService("ReplicatedStorage").DefaultChat
